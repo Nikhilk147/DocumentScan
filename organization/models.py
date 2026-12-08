@@ -39,8 +39,10 @@ class Invitation(models.Model):
 
 class AuditLog(models.Model):
     id = models.UUIDField(primary_key=True,default = uuid.uuid4,editable=False)
-    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="audit_logs")
-    actor_id = models.ForeignKey(
+    organization = models.ForeignKey(
+        Organization, null=True, blank=True, on_delete=models.CASCADE, related_name="audit_logs"
+    )
+    actor = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="audit_entries"
 
     )

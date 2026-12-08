@@ -1,0 +1,37 @@
+{% extends "web/base.html" %}
+{% block title %}Dashboard · DocuScan{% endblock %}
+{% block content %}
+<div class="max-w-5xl">
+  <h1 class="text-2xl font-bold">Your projects</h1>
+  <p class="text-slate-500 text-sm mt-1">A project holds the schemas and scans for one kind of work.</p>
+
+  <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    {% for p in projects %}
+      <a href="{% url 'web:project_detail' p.id %}" class="block bg-white rounded-xl border border-slate-200 p-5 hover:border-brand hover:shadow-sm transition">
+        <div class="flex items-start justify-between gap-2">
+          <h2 class="font-semibold truncate">{{ p.name }}</h2>
+          <span class="text-[10px] uppercase tracking-wide px-2 py-0.5 rounded-full {% if p.owner_org_id %}bg-indigo-50 text-indigo-600{% else %}bg-slate-100 text-slate-500{% endif %}">{% if p.owner_org_id %}Org{% else %}Personal{% endif %}</span>
+        </div>
+        <p class="text-sm text-slate-500 mt-1 line-clamp-2">{{ p.description|default:"No description" }}</p>
+        <div class="mt-4 flex gap-4 text-xs text-slate-500">
+          <span><b class="text-slate-800">{{ p.schema_count }}</b> schemas</span>
+          <span><b class="text-slate-800">{{ p.scan_count }}</b> scans</span>
+        </div>
+      </a>
+    {% endfor %}
+
+    {% if can_create %}
+    <form id="new" method="post" action="{% url 'web:project_create' %}" class="bg-white rounded-xl border-2 border-dashed border-slate-300 p-5 space-y-3">{% csrf_token %}
+      <h2 class="font-semibold">New project</h2>
+      <input name="name" required placeholder="Project name" class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand">
+      <input name="description" placeholder="Description (optional)" class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand">
+      <button class="w-full py-2 rounded-md bg-brand text-white text-sm font-semibold hover:bg-brand-dark">Create project</button>
+    </form>
+    {% endif %}
+  </div>
+
+  {% if not projects and not can_create %}
+    <p class="mt-6 text-slate-500">You haven't been given access to any project yet. Ask your organization admin.</p>
+  {% endif %}
+</div>
+{% endblock %}

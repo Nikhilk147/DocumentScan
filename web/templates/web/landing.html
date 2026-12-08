@@ -1,0 +1,33 @@
+{% extends "web/base.html" %}
+{% block title %}DocuScan — documents to structured data{% endblock %}
+{% block content %}
+<section class="max-w-5xl mx-auto text-center pt-10 pb-14">
+  <span class="inline-block text-xs font-semibold tracking-wide uppercase bg-brand-soft text-brand px-3 py-1 rounded-full">Document intelligence</span>
+  <h1 class="mt-5 text-4xl sm:text-5xl font-extrabold tracking-tight">Turn scanned documents into <span class="text-brand">structured data</span></h1>
+  <p class="mt-5 text-lg text-slate-600 max-w-2xl mx-auto">Define what you want to extract once. Upload a certificate, licence or invoice, and get clean JSON or a ready-to-run SQL insert back.</p>
+  <div class="mt-8 flex justify-center gap-3">
+    <a href="{% url 'web:signup' %}" class="px-6 py-3 rounded-lg bg-brand text-white font-semibold hover:bg-brand-dark">Get started free</a>
+    <a href="{% url 'web:login' %}" class="px-6 py-3 rounded-lg border border-slate-300 bg-white font-semibold hover:bg-slate-100">Log in</a>
+  </div>
+</section>
+
+<section class="max-w-5xl mx-auto">
+  <h2 class="text-center text-2xl font-bold">How it works</h2>
+  <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="bg-white rounded-xl border border-slate-200 p-5"><div class="w-8 h-8 rounded-full bg-brand text-white grid place-items-center font-bold">1</div>
+      <h3 class="mt-3 font-semibold">Create a project</h3><p class="mt-1 text-sm text-slate-600">Group the documents you process, like “Supplier certificates”.</p></div>
+    <div class="bg-white rounded-xl border border-slate-200 p-5"><div class="w-8 h-8 rounded-full bg-brand text-white grid place-items-center font-bold">2</div>
+      <h3 class="mt-3 font-semibold">Define a schema</h3><p class="mt-1 text-sm text-slate-600">List the fields you need: names, dates, numbers, options.</p></div>
+    <div class="bg-white rounded-xl border border-slate-200 p-5"><div class="w-8 h-8 rounded-full bg-brand text-white grid place-items-center font-bold">3</div>
+      <h3 class="mt-3 font-semibold">Upload a document</h3><p class="mt-1 text-sm text-slate-600">Drop in an image or PDF and pick the schema to use.</p></div>
+    <div class="bg-white rounded-xl border border-slate-200 p-5"><div class="w-8 h-8 rounded-full bg-brand text-white grid place-items-center font-bold">4</div>
+      <h3 class="mt-3 font-semibold">Get structured output</h3><p class="mt-1 text-sm text-slate-600">Review the filled fields as JSON, or as a SQL insert.</p></div>
+  </div>
+</section>
+
+<section class="max-w-5xl mx-auto mt-14 grid gap-4 sm:grid-cols-3 pb-16">
+  <div class="bg-white rounded-xl border border-slate-200 p-5"><h3 class="font-semibold">Your own schemas</h3><p class="mt-1 text-sm text-slate-600">No fixed templates. Build a schema for any document type.</p></div>
+  <div class="bg-white rounded-xl border border-slate-200 p-5"><h3 class="font-semibold">Built for teams</h3><p class="mt-1 text-sm text-slate-600">Organizations get separate employee accounts with admin control.</p></div>
+  <div class="bg-white rounded-xl border border-slate-200 p-5"><h3 class="font-semibold">API integration</h3><p class="mt-1 text-sm text-slate-600">Companies connect their own systems with project API keys.</p></div>
+</section>
+{% endblock %}

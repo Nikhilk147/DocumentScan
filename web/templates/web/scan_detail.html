@@ -1,0 +1,66 @@
+{% extends "web/base.html" %}
+{% block title %}Scan result · {{ project.name }}{% endblock %}
+{% block content %}
+<div class="max-w-6xl" x-data="{ tab: 'fields', copied: false }">
+  <a href="{% url 'web:project_detail' project.id %}?tab=history" class="text-xs text-slate-400 hover:text-brand">← {{ project.name }}</a>
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold">Scan result</h1>
+      <p class="text-sm text-slate-500">{{ job.document.original_name }} · schema <b>{{ job.schema.name }}</b> v{{ job.schema_version }} · {{ job.created_at|date:"d M Y, H:i" }}</p>
+    </div>
+    <div class="flex items-center gap-3">
+      <span class="px-3 py-1 rounded-full text-sm {% if job.status == 'completed' %}bg-emerald-50 text-emerald-700{% elif job.status == 'failed' %}bg-red-50 text-red-700{% else %}bg-amber-50 text-amber-700{% endif %}">{{ job.get_status_display }}</span>
+      <a href="{% url 'web:project_detail' project.id %}?schema={{ job.schema_id }}&tab=scan" class="px-4 py-2 rounded-md bg-brand text-white text-sm font-semibold hover:bg-brand-dark">Scan another</a>
+    </div>
+  </div>
+
+  {% if job.model_used == "stub" %}
+  <div class="mt-4 rounded-md bg-amber-50 border border-amber-200 text-amber-800 text-sm px-4 py-2">
+    <b>Placeholder result.</b> The extraction model isn't connected yet, so these values are sample data. Upload, schema and output flow are real.
+  </div>
+  {% endif %}
+
+  <div class="mt-5 grid gap-4 lg:grid-cols-2">
+    <div class="bg-white rounded-xl border border-slate-200 p-4">
+      <h2 class="font-semibold mb-3">Document</h2>
+      {% if is_image %}
+        <img src="{% url 'web:document_file' job.document_id %}" alt="Uploaded document" class="w-full rounded-lg border border-slate-200">
+      {% else %}
+        <iframe src="{% url 'web:document_file' job.document_id %}" class="w-full h-[32rem] rounded-lg border border-slate-200"></iframe>
+      {% endif %}
+    </div>
+
+    <div class="bg-white rounded-xl border border-slate-200 p-4">
+      <div class="flex gap-5 border-b border-slate-200 text-sm">
+        <button @click="tab='fields'" :class="tab==='fields' ? 'border-brand text-brand' : 'border-transparent text-slate-500'" class="pb-2 border-b-2 font-medium">Fields</button>
+        <button @click="tab='json'" :class="tab==='json' ? 'border-brand text-brand' : 'border-transparent text-slate-500'" class="pb-2 border-b-2 font-medium">JSON</button>
+        {% if result and result.generated_query %}<button @click="tab='sql'" :class="tab==='sql' ? 'border-brand text-brand' : 'border-transparent text-slate-500'" class="pb-2 border-b-2 font-medium">SQL</button>{% endif %}
+      </div>
+
+      <div x-show="tab==='fields'" class="mt-3">
+        <table class="w-full text-sm">
+          <thead class="text-left text-xs text-slate-400"><tr><th class="py-1 font-medium">Field</th><th class="font-medium">Value</th></tr></thead>
+          <tbody>{% for f in fields %}
+            <tr class="border-t border-slate-100 align-top">
+              <td class="py-2 pr-3"><div class="font-medium">{{ f.label }}{% if f.required %}<b class="text-brand">*</b>{% endif %}</div><div class="text-xs text-slate-400 font-mono">{{ f.key }} · {{ f.type }}</div></td>
+              <td class="py-2 break-words">{{ f.value }}</td>
+            </tr>
+          {% empty %}<tr><td colspan="2" class="py-6 text-center text-slate-400">No result available.</td></tr>{% endfor %}</tbody>
+        </table>
+      </div>
+
+      <div x-show="tab==='json'" x-cloak class="mt-3">
+        <pre x-ref="json" class="bg-slate-900 text-slate-100 text-xs rounded-lg p-4 overflow-auto max-h-[28rem]">{{ json_text }}</pre>
+        <button @click="navigator.clipboard.writeText($refs.json.innerText); copied=true; setTimeout(()=>copied=false,1500)" class="mt-2 text-sm text-brand font-medium" x-text="copied ? 'Copied!' : 'Copy JSON'"></button>
+      </div>
+
+      {% if result and result.generated_query %}
+      <div x-show="tab==='sql'" x-cloak class="mt-3">
+        <pre x-ref="sql" class="bg-slate-900 text-slate-100 text-xs rounded-lg p-4 overflow-auto max-h-[28rem]">{{ result.generated_query }}</pre>
+        <button @click="navigator.clipboard.writeText($refs.sql.innerText); copied=true; setTimeout(()=>copied=false,1500)" class="mt-2 text-sm text-brand font-medium" x-text="copied ? 'Copied!' : 'Copy SQL'"></button>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

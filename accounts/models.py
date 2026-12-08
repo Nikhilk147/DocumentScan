@@ -27,6 +27,10 @@ class OrgRole(models.TextChoices):
 class UserManager(BaseUserManager):
     use_in_migrations = True
 
+    def get_by_natural_key(self, username):
+        # Case-insensitive login: "Me@Mail.com" and "me@mail.com" are the same account.
+        return self.get(**{f"{self.model.USERNAME_FIELD}__iexact": username})
+
     def _create(self, email, password, **extra):
         if not email:
             raise ValueError("Email is required")

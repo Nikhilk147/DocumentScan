@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}DocuScan{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { theme: { extend: { colors: { brand: { DEFAULT: '#FF6C37', dark: '#E5551F', soft: '#FFF1EB' } } } } }
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
+  <style>[x-cloak]{display:none !important}</style>
+</head>
+<body class="min-h-full bg-slate-50 text-slate-800 antialiased">
+
+<header class="h-14 bg-white border-b border-slate-200 flex items-center justify-between px-4 sticky top-0 z-20">
+  <a href="{% if user.is_authenticated %}{% url 'web:dashboard' %}{% else %}{% url 'web:landing' %}{% endif %}"
+     class="text-lg font-bold tracking-tight"><span class="text-brand">Docu</span>Scan</a>
+  <nav class="flex items-center gap-3 text-sm">
+    {% if user.is_authenticated %}
+      <span class="hidden sm:inline text-slate-500">{{ user.email }}</span>
+      <form method="post" action="{% url 'web:logout' %}">{% csrf_token %}
+        <button class="px-3 py-1.5 rounded-md border border-slate-300 hover:bg-slate-100">Log out</button>
+      </form>
+    {% else %}
+      <a href="{% url 'web:login' %}" class="px-3 py-1.5 rounded-md hover:bg-slate-100">Log in</a>
+      <a href="{% url 'web:signup' %}" class="px-3 py-1.5 rounded-md bg-brand text-white hover:bg-brand-dark">Sign up</a>
+    {% endif %}
+  </nav>
+</header>
+
+<div class="flex">
+  {% if user.is_authenticated %}
+  <aside class="hidden md:block w-64 shrink-0 bg-white border-r border-slate-200 min-h-[calc(100vh-3.5rem)] p-3 text-sm">
+    <div class="flex items-center justify-between px-2 pb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
+      <span>Projects</span>
+      <a href="{% url 'web:dashboard' %}#new" class="text-brand text-base leading-none" title="New project">+</a>
+    </div>
+    {% for p in sidebar_projects %}
+      <details class="group" {% if project and project.id == p.id %}open{% endif %}>
+        <summary class="cursor-pointer list-none flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-slate-100">
+          <span class="text-slate-400 group-open:rotate-90 transition">▸</span>
+          <a href="{% url 'web:project_detail' p.id %}" class="font-medium truncate">{{ p.name }}</a>
+        </summary>
+        <ul class="ml-6 border-l border-slate-200">
+          {% for s in p.active_schemas %}
+            <li><a href="{% url 'web:project_detail' p.id %}?schema={{ s.id }}"
+                   class="block px-3 py-1 text-slate-600 hover:text-brand truncate">{{ s.name }}</a></li>
+          {% empty %}
+            <li class="px-3 py-1 text-slate-400 text-xs">No schemas yet</li>
+          {% endfor %}
+        </ul>
+      </details>
+    {% empty %}
+      <p class="px-2 text-slate-400 text-xs">No projects yet.</p>
+    {% endfor %}
+  </aside>
+  {% endif %}
+
+  <main class="flex-1 min-w-0 p-4 sm:p-6">
+    {% if messages %}
+      <div class="mb-4 space-y-2">
+        {% for m in messages %}
+          <div class="rounded-md px-4 py-2 text-sm border
+            {% if m.tags == 'error' %}bg-red-50 border-red-200 text-red-700{% else %}bg-emerald-50 border-emerald-200 text-emerald-700{% endif %}">{{ m }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+</body>
+</html>

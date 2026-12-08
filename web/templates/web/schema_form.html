@@ -1,0 +1,68 @@
+{% extends "web/base.html" %}
+{% block title %}New schema · {{ project.name }}{% endblock %}
+{% block content %}
+{{ initial_rows|json_script:"initial-rows" }}
+<div class="max-w-4xl" x-data="schemaForm()">
+  <a href="{% url 'web:project_detail' project.id %}?tab=schemas" class="text-xs text-slate-400 hover:text-brand">← {{ project.name }}</a>
+  <h1 class="text-2xl font-bold">New schema</h1>
+  <p class="text-sm text-slate-500">Describe the document and list the fields you want extracted.</p>
+
+  {% if error %}<div class="mt-4 rounded-md bg-red-50 border border-red-200 text-red-700 text-sm px-3 py-2">{{ error }}</div>{% endif %}
+
+  <form method="post" class="mt-5 space-y-5">{% csrf_token %}
+    <div class="bg-white rounded-xl border border-slate-200 p-5 grid gap-4 sm:grid-cols-2">
+      <label class="block text-sm font-medium sm:col-span-2">Schema name
+        <input name="name" value="{{ post.name }}" required placeholder="e.g. Business licence" class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"></label>
+      <label class="block text-sm font-medium">Output format
+        <select name="output_format" x-model="format" class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand">
+          <option value="json">JSON</option><option value="sql">SQL insert</option></select></label>
+      <label class="block text-sm font-medium" x-show="format==='sql'" x-cloak>Target table
+        <input name="target_table" value="{{ post.target_table }}" placeholder="licences" class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"></label>
+      <label class="block text-sm font-medium sm:col-span-2">About this document <span class="text-slate-400 font-normal">(optional, helps the model later)</span>
+        <textarea name="doc_description" rows="2" placeholder="e.g. Chinese business licence; company name at the top, validity at the bottom." class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand">{{ post.doc_description }}</textarea></label>
+    </div>
+
+    <div class="bg-white rounded-xl border border-slate-200 p-5">
+      <div class="flex items-center justify-between">
+        <h2 class="font-semibold">Fields</h2>
+        <button type="button" @click="add()" class="text-sm text-brand font-medium">+ Add field</button>
+      </div>
+      <div class="mt-3 hidden sm:grid grid-cols-12 gap-2 text-xs text-slate-400 px-1">
+        <div class="col-span-3">Key</div><div class="col-span-3">Label</div><div class="col-span-2">Type</div><div class="col-span-3">Options (enum)</div><div class="col-span-1">Req.</div>
+      </div>
+      <template x-for="(f, i) in fields" :key="i">
+        <div class="mt-2 grid grid-cols-12 gap-2 items-center">
+          <input name="f_key" x-model="f.key" placeholder="company_name" class="col-span-12 sm:col-span-3 rounded-md border border-slate-300 px-2 py-1.5 text-sm font-mono">
+          <input name="f_label" x-model="f.label" placeholder="Company name" class="col-span-12 sm:col-span-3 rounded-md border border-slate-300 px-2 py-1.5 text-sm">
+          <select name="f_type" x-model="f.data_type" @change="if (f.data_type !== 'enum') f.enum = ''" class="col-span-6 sm:col-span-2 rounded-md border border-slate-300 px-2 py-1.5 text-sm">
+            <option value="string">string</option><option value="date">date</option><option value="number">number</option><option value="enum">enum</option><option value="list">list</option></select>
+          <input name="f_enum" x-model="f.enum" :readonly="f.data_type!=='enum'" placeholder="a, b, c" class="col-span-6 sm:col-span-3 rounded-md border border-slate-300 px-2 py-1.5 text-sm read-only:bg-slate-50 read-only:text-slate-400 read-only:cursor-not-allowed">
+          <div class="col-span-12 sm:col-span-1 flex items-center justify-between sm:justify-center gap-2">
+            <input type="checkbox" x-model="f.required" class="h-4 w-4 accent-orange-500">
+            <input type="hidden" name="f_required" :value="f.required ? '1' : '0'">
+            <button type="button" @click="remove(i)" class="text-slate-400 hover:text-red-500 text-lg leading-none" title="Remove">×</button>
+          </div>
+        </div>
+      </template>
+      <p class="mt-3 text-xs text-slate-400">Keys use lowercase letters, digits and underscores. Dates are written as YYYY-MM.</p>
+    </div>
+
+    <div class="flex gap-3">
+      <button class="px-5 py-2.5 rounded-md bg-brand text-white font-semibold hover:bg-brand-dark">Save schema</button>
+      <a href="{% url 'web:project_detail' project.id %}?tab=schemas" class="px-5 py-2.5 rounded-md border border-slate-300 bg-white font-medium hover:bg-slate-100">Cancel</a>
+    </div>
+  </form>
+</div>
+
+<script>
+  function schemaForm() {
+    const rows = JSON.parse(document.getElementById('initial-rows').textContent);
+    return {
+      format: '{{ post.output_format|default:"json" }}',
+      fields: rows,
+      add() { this.fields.push({ key: '', label: '', data_type: 'string', required: false, enum: '' }); },
+      remove(i) { if (this.fields.length > 1) this.fields.splice(i, 1); },
+    };
+  }
+</script>
+{% endblock %}

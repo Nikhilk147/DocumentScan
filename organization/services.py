@@ -20,14 +20,6 @@ def audit(actor,action,*,org=None,target=None,metadata=None):
     )
 
 
-def invitation(name:str):
-    base = slugify(name)[:40] or "org"
-    slug, i = base,1
-    while Organization.objects.filter(slug=slug).exists():
-        i+=1
-        slug = f"{base}-{i}"
-    return slug
-
 def unique_slug(name: str) -> str:
     base = slugify(name)[:40] or "org"
     slug, i = base, 1

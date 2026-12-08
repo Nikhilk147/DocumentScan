@@ -1,0 +1,111 @@
+{% extends "web/base.html" %}
+{% block title %}{{ project.name }} · DocuScan{% endblock %}
+{% block content %}
+<div class="max-w-6xl" x-data="{ tab: '{{ tab }}', sel: '{{ selected_schema }}', fileName: '' }">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <a href="{% url 'web:dashboard' %}" class="text-xs text-slate-400 hover:text-brand">← All projects</a>
+      <h1 class="text-2xl font-bold">{{ project.name }}</h1>
+      {% if project.description %}<p class="text-sm text-slate-500">{{ project.description }}</p>{% endif %}
+    </div>
+    {% if can_edit %}
+      <a href="{% url 'web:schema_create' project.id %}" class="px-4 py-2 rounded-md border border-slate-300 bg-white text-sm font-medium hover:bg-slate-100">+ New schema</a>
+    {% endif %}
+  </div>
+
+  <div class="mt-5 border-b border-slate-200 flex gap-6 text-sm">
+    <button @click="tab='scan'" :class="tab==='scan' ? 'border-brand text-brand' : 'border-transparent text-slate-500'" class="pb-2 border-b-2 font-medium">Scan</button>
+    <button @click="tab='schemas'" :class="tab==='schemas' ? 'border-brand text-brand' : 'border-transparent text-slate-500'" class="pb-2 border-b-2 font-medium">Schemas ({{ schemas|length }})</button>
+    <button @click="tab='history'" :class="tab==='history' ? 'border-brand text-brand' : 'border-transparent text-slate-500'" class="pb-2 border-b-2 font-medium">History</button>
+  </div>
+
+  <!-- ===== SCAN (request / response panes) ===== -->
+  <div x-show="tab==='scan'" class="mt-5">
+    {% if not schemas %}
+      <div class="bg-white rounded-xl border border-slate-200 p-8 text-center">
+        <h2 class="font-semibold">Create a schema first</h2>
+        <p class="text-sm text-slate-500 mt-1">A schema tells DocuScan which fields to pull out of your documents.</p>
+        {% if can_edit %}<a href="{% url 'web:schema_create' project.id %}" class="inline-block mt-4 px-4 py-2 rounded-md bg-brand text-white text-sm font-semibold hover:bg-brand-dark">Create schema</a>{% endif %}
+      </div>
+    {% elif not can_scan %}
+      <p class="text-slate-500 text-sm">You have read-only access to this project.</p>
+    {% else %}
+    <div class="grid gap-4 lg:grid-cols-2">
+      <form method="post" enctype="multipart/form-data" action="{% url 'web:scan_create' project.id %}" class="bg-white rounded-xl border border-slate-200 p-5 space-y-4">{% csrf_token %}
+        <h2 class="font-semibold">Request</h2>
+        <label class="block text-sm font-medium">Schema
+          <select name="schema" x-model="sel" required class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand">
+            <option value="">Select a schema…</option>
+            {% for s in schemas %}<option value="{{ s.id }}">{{ s.name }} (v{{ s.version }})</option>{% endfor %}
+          </select></label>
+
+        {% for s in schemas %}
+          <div x-show="sel==='{{ s.id }}'" x-cloak class="rounded-md bg-slate-50 border border-slate-200 p-3 text-xs">
+            <div class="font-semibold text-slate-600 mb-1">Fields to extract ({{ s.output_format|upper }})</div>
+            <div class="flex flex-wrap gap-1.5">{% for f in s.fields.all %}<span class="px-2 py-0.5 rounded bg-white border border-slate-200">{{ f.key }}{% if f.required %}<b class="text-brand">*</b>{% endif %}</span>{% endfor %}</div>
+          </div>
+        {% endfor %}
+
+        <label class="block text-sm font-medium">Document
+          <div class="mt-1 border-2 border-dashed border-slate-300 rounded-lg p-6 text-center hover:border-brand cursor-pointer" @click="$refs.file.click()">
+            <p class="text-sm text-slate-600" x-text="fileName || 'Click to choose a file (PNG, JPG, WEBP or PDF, max 10 MB)'"></p>
+          </div>
+          <input x-ref="file" name="file" type="file" accept=".png,.jpg,.jpeg,.webp,.pdf" class="hidden" @change="fileName = $event.target.files[0]?.name || ''">
+        </label>
+        <button class="w-full py-2.5 rounded-md bg-brand text-white font-semibold hover:bg-brand-dark">Run scan</button>
+      </form>
+
+      <div class="bg-white rounded-xl border border-slate-200 p-5">
+        <h2 class="font-semibold">Response</h2>
+        <div class="mt-3 h-64 grid place-items-center rounded-lg bg-slate-50 border border-dashed border-slate-200 text-sm text-slate-400 text-center px-6">
+          Choose a schema, upload a document and run the scan.<br>The extracted fields appear here.
+        </div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- ===== SCHEMAS ===== -->
+  <div x-show="tab==='schemas'" x-cloak class="mt-5 space-y-4">
+    {% for s in schemas %}
+      <div class="bg-white rounded-xl border border-slate-200 p-5">
+        <div class="flex items-center justify-between">
+          <div><h3 class="font-semibold">{{ s.name }} <span class="text-xs text-slate-400 font-normal">v{{ s.version }}</span></h3>
+            {% if s.doc_description %}<p class="text-sm text-slate-500">{{ s.doc_description }}</p>{% endif %}</div>
+          <span class="text-[10px] uppercase tracking-wide px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">{{ s.output_format }}</span>
+        </div>
+        <table class="mt-3 w-full text-sm">
+          <thead class="text-left text-xs text-slate-400"><tr><th class="py-1 font-medium">Key</th><th class="font-medium">Label</th><th class="font-medium">Type</th><th class="font-medium">Required</th></tr></thead>
+          <tbody>{% for f in s.fields.all %}
+            <tr class="border-t border-slate-100"><td class="py-1.5 font-mono text-xs">{{ f.key }}</td><td>{{ f.label|default:"—" }}</td><td>{{ f.data_type }}{% if f.enum_values %} <span class="text-slate-400 text-xs">({{ f.enum_values|join:", " }})</span>{% endif %}</td><td>{% if f.required %}Yes{% else %}No{% endif %}</td></tr>
+          {% endfor %}</tbody>
+        </table>
+        <a href="?schema={{ s.id }}&tab=scan" class="inline-block mt-3 text-sm text-brand font-medium">Scan with this schema →</a>
+      </div>
+    {% empty %}
+      <p class="text-slate-500 text-sm">No schemas yet.</p>
+    {% endfor %}
+  </div>
+
+  <!-- ===== HISTORY ===== -->
+  <div x-show="tab==='history'" x-cloak class="mt-5 bg-white rounded-xl border border-slate-200 overflow-hidden">
+    <table class="w-full text-sm">
+      <thead class="bg-slate-50 text-left text-xs text-slate-500"><tr><th class="px-4 py-2 font-medium">When</th><th class="font-medium">Document</th><th class="font-medium">Schema</th><th class="font-medium">Status</th><th class="font-medium">By</th><th></th></tr></thead>
+      <tbody>
+      {% for j in jobs %}
+        <tr class="border-t border-slate-100">
+          <td class="px-4 py-2 text-slate-500">{{ j.created_at|date:"d M Y, H:i" }}</td>
+          <td class="truncate max-w-[14rem]">{{ j.document.original_name }}</td>
+          <td>{{ j.schema.name }}</td>
+          <td><span class="px-2 py-0.5 rounded-full text-xs {% if j.status == 'completed' %}bg-emerald-50 text-emerald-700{% elif j.status == 'failed' %}bg-red-50 text-red-700{% else %}bg-amber-50 text-amber-700{% endif %}">{{ j.get_status_display }}</span></td>
+          <td class="text-slate-500">{{ j.triggered_by.email|default:"—" }}</td>
+          <td class="pr-4 text-right"><a href="{% url 'web:scan_detail' j.id %}" class="text-brand font-medium">Open</a></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">No scans yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -69,3 +69,20 @@ def preview(schema: Schema) -> dict:
         "output_schema": build_model(schema).model_json_schema(),
         "sql_template": sql_template(schema),
     }
+
+
+def _sql_literal(value) -> str:
+    if isinstance(value, (int, float)):
+        return str(value)
+    if isinstance(value, list):
+        value = "; ".join(str(v) for v in value)
+    return "'" + str(value).replace("'", "''") + "'"
+
+
+def sql_insert(schema: Schema, values: dict) -> str:
+    """A ready-to-run INSERT with the extracted values filled in."""
+    cols = [f.key for f in schema.fields.all() if f.key in values]
+    if not cols:
+        return ""
+    table = re.sub(r"[^A-Za-z0-9_]", "", schema.target_table) or "your_table"
+    return f"INSERT INTO {table} ({', '.join(cols)})\nVALUES ({', '.join(_sql_literal(values[c]) for c in cols)});"

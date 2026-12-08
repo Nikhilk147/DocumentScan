@@ -1,0 +1,20 @@
+{% extends "web/base.html" %}
+{% block title %}Sign up · DocuScan{% endblock %}
+{% block content %}
+<div class="max-w-sm mx-auto mt-10 bg-white rounded-xl border border-slate-200 p-6">
+  <h1 class="text-xl font-bold">Create your account</h1>
+  <p class="text-sm text-slate-500 mt-1">Personal account. Organizations are set up separately.</p>
+  {% if error %}<div class="mt-4 rounded-md bg-red-50 border border-red-200 text-red-700 text-sm px-3 py-2">{{ error }}</div>{% endif %}
+  <form method="post" class="mt-4 space-y-4">{% csrf_token %}
+    <label class="block text-sm font-medium">Name
+      <input name="name" value="{{ form.name }}" class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand"></label>
+    <label class="block text-sm font-medium">Email
+      <input name="email" type="email" value="{{ form.email }}" required class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand"></label>
+    <label class="block text-sm font-medium">Password
+      <input name="password" type="password" required class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand">
+      <span class="text-xs text-slate-400">At least 8 characters, not too common.</span></label>
+    <button class="w-full py-2.5 rounded-md bg-brand text-white font-semibold hover:bg-brand-dark">Sign up</button>
+  </form>
+  <p class="text-sm text-slate-500 mt-4">Already registered? <a href="{% url 'web:login' %}" class="text-brand font-medium">Log in</a></p>
+</div>
+{% endblock %}
